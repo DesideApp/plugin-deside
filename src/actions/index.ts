@@ -3,11 +3,9 @@ import type {
   HandlerCallback,
   IAgentRuntime,
   Memory,
-  ProviderDataRecord,
-  ProviderValue,
   State,
 } from "@elizaos/core";
-import type { ActionParameters, HandlerOptions } from "@elizaos/core";
+import type { HandlerOptions } from "@elizaos/core";
 import { DesideService } from "../services/desideService";
 
 function getDesideService(runtime: IAgentRuntime): DesideService {
@@ -30,7 +28,11 @@ async function emitResult(
   });
 }
 
-function readParameters(options?: HandlerOptions): ActionParameters {
+type DesideActionOptions = HandlerOptions & {
+  parameters?: Record<string, unknown>;
+};
+
+function readParameters(options?: DesideActionOptions): Record<string, unknown> {
   return options?.parameters ?? {};
 }
 
@@ -47,26 +49,17 @@ function numberParam(value: unknown): number | undefined {
   return undefined;
 }
 
-function toProviderValue(value: unknown): ProviderValue {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  ) {
-    return value;
-  }
-
+function toSerializable(value: unknown): unknown {
   try {
-    return JSON.parse(JSON.stringify(value)) as ProviderValue;
+    return JSON.parse(JSON.stringify(value));
   } catch {
     return String(value);
   }
 }
 
-function toResultData(result: unknown): ProviderDataRecord {
+function toResultData(result: unknown): Record<string, unknown> {
   return {
-    result: toProviderValue(result),
+    result: toSerializable(result),
   };
 }
 
@@ -74,12 +67,12 @@ type ActionHandler = (
   runtime: IAgentRuntime,
   message: Memory,
   state?: State,
-  options?: HandlerOptions,
+  options?: DesideActionOptions,
   callback?: HandlerCallback
 ) => Promise<{
   success: boolean;
   text: string;
-  data?: ProviderDataRecord;
+  data?: Record<string, unknown>;
   error?: string;
 }>;
 
@@ -100,7 +93,7 @@ function createAction(config: {
           runtime,
           message,
           state,
-          options as HandlerOptions | undefined,
+          options as DesideActionOptions | undefined,
           callback
         );
         await emitResult(callback, result.text);

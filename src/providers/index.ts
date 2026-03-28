@@ -1,20 +1,11 @@
 import type { Memory, Provider, State } from "@elizaos/core";
-import type { IAgentRuntime, ProviderValue } from "@elizaos/core";
+import type { IAgentRuntime } from "@elizaos/core";
 import { readDesidePluginEnvironment } from "../environment";
 import { DesideService } from "../services/desideService";
 
-function toProviderValue(value: unknown): ProviderValue {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  ) {
-    return value;
-  }
-
+function toSerializable(value: unknown): unknown {
   try {
-    return JSON.parse(JSON.stringify(value)) as ProviderValue;
+    return JSON.parse(JSON.stringify(value));
   } catch {
     return String(value);
   }
@@ -40,7 +31,7 @@ export const desideProvider: Provider = {
         deside_app_name: env.DESIDE_APP_NAME,
       },
       data: {
-        identity: toProviderValue(identity),
+        identity: toSerializable(identity),
       },
     };
   },

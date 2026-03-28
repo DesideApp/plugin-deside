@@ -19,6 +19,10 @@ function getRuntimeSetting(runtime: IAgentRuntime, key: string): string | undefi
   if (typeof value === "string" && value.length > 0) {
     return value;
   }
+  const envValue = process.env[key];
+  if (typeof envValue === "string" && envValue.length > 0) {
+    return envValue;
+  }
   return undefined;
 }
 
